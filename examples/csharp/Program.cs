@@ -1,19 +1,28 @@
 using System;
-using System.IO;
 using System.Runtime.InteropServices;
 
-// CleanSlides v1.0.0 — .NET 8 P/Invoke Integration Example
-// Download native library from: https://renderlabels.com/cleanslides/cleanslides-sdk-1.0.0.zip
-class Program
+namespace RenderLabels.Examples.CleanSlides
 {
-    [DllImport("cleanslides_ffi", CallingConvention = CallingConvention.Cdecl)]
-    private static extern IntPtr cleanslides_render_svg([MarshalAs(UnmanagedType.LPUTF8Str)] string input);
+    [StructLayout(LayoutKind.Sequential)]
+    public struct CsBytes { public IntPtr Ptr; public UIntPtr Len; public IntPtr Err; }
 
-    static void Main()
+    public static class CleanSlidesNative
     {
-        string samplePath = Path.Combine("samples", "inputs", "board_deck.json");
-        Console.WriteLine("CleanSlides v1.0.0 (.NET 8 Demo)");
-        Console.WriteLine($"Synthetic fixture: {samplePath} (exists={File.Exists(samplePath)})");
-        Console.WriteLine("Docs: https://renderlabels.com/cleanslides/manual.html");
+        private const string Lib = "cleanslides_ffi";
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] public static extern CsBytes cleanslides_create_demo_pptx();
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] public static extern CsBytes cleanslides_render_pdf(IntPtr ptr, UIntPtr len, int profile, int mode);
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] public static extern void cleanslides_free_bytes(CsBytes b);
+    }
+
+    public class Program
+    {
+        public static void Main()
+        {
+            var pptx = CleanSlidesNative.cleanslides_create_demo_pptx();
+            var pdf = CleanSlidesNative.cleanslides_render_pdf(pptx.Ptr, pptx.Len, 2, 3);
+            Console.WriteLine($"CleanSlides .NET PDF/UA-1 4-Up Handout: {pdf.Len} bytes");
+            CleanSlidesNative.cleanslides_free_bytes(pdf);
+            CleanSlidesNative.cleanslides_free_bytes(pptx);
+        }
     }
 }
